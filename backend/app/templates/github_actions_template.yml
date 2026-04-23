@@ -1,0 +1,43 @@
+name: AI Refactoring Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  refactor-and-test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+    
+    - name: Run AI Refactoring
+      run: |
+        python -c "from app.services.gemini_refactor import GeminiRefactor; print('Refactoring ready')"
+    
+    - name: Run Security Scan
+      run: |
+        bandit -r . -f json -o bandit_report.json
+    
+    - name: Run Tests
+      run: |
+        pytest tests/ --cov=. --cov-report=xml
+    
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: reports
+        path: |
+          bandit_report.json
+          coverage.xml
